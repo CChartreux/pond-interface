@@ -72,7 +72,7 @@ def pointer_settings(text, device):
     values = get_properties(text, ('input', device))
     return {'speed': (values.get('accel-speed', 0) + 1) / 2, 'scroll': values.get('scroll-factor', 1),
             'acceleration': values.get('accel-profile') != 'flat',
-            'natural': 'natural-scroll' in values}
+            'natural': 'natural-scroll' in values, 'typing': values.get('dwt', False)}
 
 
 def status():
@@ -136,10 +136,13 @@ def set_mouse(pointers):
     pointers = json.loads(pointers)
     for device in ('mouse', 'touchpad'):
         values = pointers[device]
-        text = set_properties(text, ('input', device), {
+        properties = {
             'accel-speed': round(values['speed'] * 2 - 1, 2), 'scroll-factor': round(max(values['scroll'], .1), 2),
             'accel-profile': 'adaptive' if values['acceleration'] else 'flat',
-            'natural-scroll': values['natural']})
+            'natural-scroll': values['natural']}
+        # Disable while typing. Niri rejects it for a mouse.
+        if device == 'touchpad': properties['dwt'] = values['typing']
+        text = set_properties(text, ('input', device), properties)
     atomic_write(INPUT, text)
     run('niri', 'msg', 'action', 'load-config-file')
     return status()

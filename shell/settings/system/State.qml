@@ -17,7 +17,7 @@ Singleton {
   property string error: ""
   property var pointers: ({
     mouse: {speed: 0.5, scroll: 1, acceleration: true, natural: false},
-    touchpad: {speed: 0.5, scroll: 1, acceleration: true, natural: true}
+    touchpad: {speed: 0.5, scroll: 1, acceleration: true, natural: true, typing: false}
   })
   property string pointerDevice: "touchpad"
   readonly property bool busy: action.running

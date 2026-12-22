@@ -88,6 +88,13 @@ Settings.Modal {
       title: "Natural scrolling"; checked: root.preferences.natural
       onToggled: checked => System.State.setPointer(root.device, "natural", checked)
     }
+    Settings.Field {
+      objectName: "mouseTypingToggle"
+      width: parent.width; toggle: true
+      visible: root.device === "touchpad"
+      title: "Disable while typing"; checked: !!root.preferences.typing
+      onToggled: checked => System.State.setPointer(root.device, "typing", checked)
+    }
     Text {
       width: parent.width; visible: !!System.State.error
       text: System.State.error; color: "#ffb4ab"; wrapMode: Text.Wrap
