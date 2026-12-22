@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Pond.Screenshot as Screenshot
 import "desktop" as Desktop
+import "layers" as Layers
 
 Singleton {
   id: root
@@ -19,6 +20,7 @@ Singleton {
   // Window ids, most recently focused first.
   property var _focusOrder: []
   property var _windows: ({})
+  property bool _windowsKnown: false
   property var _appInfoCache: ({})
   property ListModel workspaceRows: ListModel {}
   readonly property string focusedOutputName: {
@@ -89,7 +91,7 @@ Singleton {
   // Go to the workspace below the one shown on this output, then run launch().
   // The last workspace is always empty, so from there the app opens in place.
   function launchBelow(outputName, launch) {
-    const onOutput = workspaces.filter(w => w.output === outputName).sort((a, b) => a.idx - b.idx);
+    const onOutput = Layers.State.workspacesOn(outputName);
     const current = onOutput.find(w => w.isActive);
     const target = onOutput.find(w => w.idx > current?.idx) ?? current;
     if (!target || target.isFocused) { launch(); return; }
@@ -101,6 +103,26 @@ Singleton {
     });
     if (!started) { _launchWorkspace = null; launch(); }
   }
+
+  // Run actions for a keybind, after any still under way. newWorkspace is one a
+  // window is about to arrive on, so the launcher does not open there.
+  function act(actions, newWorkspace) {
+    if (dragOrigin) return;
+    if (newWorkspace) _launchWorkspace = newWorkspace;
+    if (_moveDone) _moveActions = _moveActions.concat(actions);
+    else _move(actions, () => {});
+  }
+
+  // Whether the focused window has another below (1) or above (-1) in its column.
+  function hasNeighbour(offset) {
+    const window = Object.values(_windows).find(w => w.isFocused);
+    if (!window || window.isFloating) return false;
+    const [column, row] = _layoutPos(window);
+    return Object.values(_windows).some(w => w.workspaceId === window.workspaceId && !w.isFloating
+        && _layoutPos(w)[0] === column && _layoutPos(w)[1] === row + offset);
+  }
+
+  function refresh() { _recompute(); }
 
   function moveWindow(id, workspaceId, slot, done) {
     const actions = _windowMoveActions(id, workspaceId, slot);
@@ -329,6 +351,7 @@ Singleton {
       const time = w => (w.focus_timestamp?.secs ?? 0) + (w.focus_timestamp?.nanos ?? 0) / 1e9;
       _focusOrder = ev.WindowsChanged.windows.slice().sort((a, b) => time(b) - time(a)).map(w => w.id);
       _windows = wins;
+      _windowsKnown = true;
     } else if (ev.WindowOpenedOrChanged) {
       const w = _mapWindow(ev.WindowOpenedOrChanged.window);
       const wins = Object.assign({}, _windows);
@@ -465,6 +488,8 @@ Singleton {
       return Object.assign({}, w, { hasWindows: has });
     });
     if (changed) workspaces = anno;
+    // Until the windows are known, every workspace looks empty.
+    if (_windowsKnown) Layers.State.update(anno);
 
     const list = [];
     for (const id in _windows) {
@@ -483,7 +508,8 @@ Singleton {
     // output. An already-selected empty workspace is the creation row; only
     // append a trailing empty workspace when every selected row is occupied.
     const byOutput = {};
-    for (const ws of anno) {
+    const shown = anno.filter(ws => Layers.State.shows(ws));
+    for (const ws of shown) {
       const outputName = ws.output || "";
       if (!byOutput[outputName])
         byOutput[outputName] = [];
@@ -531,7 +557,7 @@ Singleton {
     const rows = [];
     const rowOrdinals = {};
     const workspaceNumbers = {};
-    for (const ws of anno) {
+    for (const ws of shown) {
       if (!included[ws.id])
         continue;
 

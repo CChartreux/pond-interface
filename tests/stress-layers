@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Switch layers quickly in a niri window of its own, with the real shell and
+# separate settings. A crash here is how screen capture was found to be unsafe.
+# Usage: tests/stress-layers [seconds]
+set -euo pipefail
+seconds=${1:-30}
+shell=$(cd "$(dirname "$0")/../shell" && pwd)
+folder=$(mktemp -d)
+trap 'rm -rf "$folder"' EXIT
+mkdir -p "$folder"/{bin,window,config/pond-interface,state/pond-interface}
+printf 'import Quickshell\nFloatingWindow {}\n' > "$folder/window/shell.qml"
+echo '{"position":"bottom","autohide":false,"expanded":false}' > "$folder/config/pond-interface/sidebar.json"
+echo shown > "$folder/state/pond-interface/manual-shown"
+printf '#!/bin/sh\n' > "$folder/bin/vicinae" # Keep the launcher closed.
+cat > "$folder/run" <<'INNER'
+#!/usr/bin/env bash
+export PATH=$FOLDER/bin:$PATH XDG_CONFIG_HOME=$FOLDER/config XDG_STATE_HOME=$FOLDER/state QS_DISABLE_CRASH_HANDLER=1
+layers() { qs -p "$QML" ipc call layers "$1" 2>/dev/null; }
+current() { layers status | grep -o '"current":{[^}]*}'; }
+windows=()
+qs -p "$QML" > "$FOLDER/log" 2>&1 & shell=$!
+for _ in $(seq 60); do layers status | grep -q assigned && break; sleep 0.2; done
+if layers status | grep -q assigned; then
+  # A window on every layer: switching between empty ones needs no fade.
+  for _ in 1 2 3; do
+    qs -p "$FOLDER/window" > /dev/null 2>&1 & windows+=($!)
+    sleep 1.2; layers deeper > /dev/null; sleep 0.6
+  done
+  filled=$(layers status | grep -o '"filled":.*')
+  layers forward > /dev/null; sleep 0.4; layers forward > /dev/null; sleep 0.4
+  switches=0; changes=0
+  end=$((SECONDS + LENGTH))
+  while [ $SECONDS -lt $end ] && kill -0 $shell 2>/dev/null; do
+    for direction in deeper deeper forward forward; do
+      before=$(current)
+      layers $direction > /dev/null; switches=$((switches + 1))
+      sleep 0.$((RANDOM % 5))$((RANDOM % 10))
+      [ "$(current)" = "$before" ] || changes=$((changes + 1))
+    done
+  done
+  if ! kill -0 $shell 2>/dev/null; then echo "crashed after $switches switches"
+  elif [[ $filled != *'[0,1,2]'* ]]; then echo "could not fill the layers: $filled"
+  elif [ "$changes" -lt $((switches / 4)) ]; then echo "changed layer only $changes times in $switches switches"
+  else echo "ok $switches switches"; fi
+else echo "the shell did not load"; fi > "$FOLDER/result"
+rm -f "$XDG_RUNTIME_DIR/pond-layers-$(basename "$NIRI_SOCKET").json"
+kill $shell "${windows[@]}" 2>/dev/null
+niri msg action quit --skip-confirmation
+INNER
+chmod +x "$folder/bin/vicinae" "$folder/run"
+printf 'spawn-at-startup "%s"\nhotkey-overlay { skip-at-startup; }\n' "$folder/run" > "$folder/niri.kdl"
+# Without vsync, as a window that is out of sight hardly gets to draw.
+env -u NIRI_SOCKET vblank_mode=0 FOLDER="$folder" QML="$shell" LENGTH="$seconds" \
+  timeout $((seconds + 40)) niri -c "$folder/niri.kdl" > "$folder/niri.log" 2>&1 || true
+result=$(cat "$folder/result" 2>/dev/null || echo "niri did not finish")
+echo "$result"
+[[ $result == ok* ]] || { grep -E 'ERROR|Error:' "$folder/log" | head >&2; exit 1; }

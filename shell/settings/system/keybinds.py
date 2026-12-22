@@ -71,7 +71,8 @@ def parse(text):
         section = next((name for start, name in reversed(headings) if start < ts[first][1]), None)
         bound = ts[first - 1][0] != '/-'
         result.append({'first': first, 'last': last, 'section': section, 'title': title, 'action': action,
-                       'listed': section is not None and action[0] not in NAVIGATION,
+                       'listed': section is not None and action[0] not in NAVIGATION
+                                 and not (title is None and 'ipc call layers' in ' '.join(action)),
                        'label': title or ' '.join([action[0].replace('-', ' ').capitalize()] + action[1:]),
                        'keys': [MODIFIERS.get(m.lower(), m) for m in modifiers] + [trigger] if bound else []})
     return ts, block, result

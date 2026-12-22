@@ -42,13 +42,13 @@ binds {
 
     Mod+Left                            { focus-column-left; }
     Mod+Right                           { focus-column-right; }
-    Mod+Up                              { focus-window-or-workspace-up; }
-    Mod+Down                            { focus-window-or-workspace-down; }
+    Mod+Up                              { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'focus-window-or-workspace-up') = ok ] || niri msg action focus-window-or-workspace-up"; }
+    Mod+Down                            { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'focus-window-or-workspace-down') = ok ] || niri msg action focus-window-or-workspace-down"; }
 
     Mod+CTRL+Left                       { move-column-left; }
     Mod+CTRL+Right                      { move-column-right; }
-    Mod+CTRL+Up                         { move-window-up-or-to-workspace-up; }
-    Mod+CTRL+Down                       { move-window-down-or-to-workspace-down; }
+    Mod+CTRL+Up                         { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'move-window-up-or-to-workspace-up') = ok ] || niri msg action move-window-up-or-to-workspace-up"; }
+    Mod+CTRL+Down                       { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'move-window-down-or-to-workspace-down') = ok ] || niri msg action move-window-down-or-to-workspace-down"; }
 
     Mod+Home                            { focus-column-first; }
     Mod+End                             { focus-column-last; }
@@ -66,10 +66,10 @@ binds {
     Mod+Shift+CTRL+Down                 { move-column-to-monitor-down; }
 
     // ─── Workspace Switching ───
-    Mod+WheelScrollDown                 cooldown-ms=10 { focus-workspace-down; }
-    Mod+WheelScrollUp                   cooldown-ms=10 { focus-workspace-up; }
-    Mod+CTRL+WheelScrollDown            cooldown-ms=10 { move-column-to-workspace-down; }
-    Mod+CTRL+WheelScrollUp              cooldown-ms=10 { move-column-to-workspace-up; }
+    Mod+WheelScrollDown                 cooldown-ms=80 { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'focus-workspace-down') = ok ] || niri msg action focus-workspace-down"; }
+    Mod+WheelScrollUp                   cooldown-ms=80 { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'focus-workspace-up') = ok ] || niri msg action focus-workspace-up"; }
+    Mod+CTRL+WheelScrollDown            cooldown-ms=80 { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'move-column-to-workspace-down') = ok ] || niri msg action move-column-to-workspace-down"; }
+    Mod+CTRL+WheelScrollUp              cooldown-ms=80 { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'move-column-to-workspace-up') = ok ] || niri msg action move-column-to-workspace-up"; }
 
     Mod+WheelScrollRight                { focus-column-right; }
     Mod+WheelScrollLeft                 { focus-column-left; }
@@ -81,25 +81,25 @@ binds {
     Mod+CTRL+Shift+WheelScrollDown      { move-column-right; }
     Mod+CTRL+Shift+WheelScrollUp        { move-column-left; }
 
-    Mod+1                               { focus-workspace 1; }
-    Mod+2                               { focus-workspace 2; }
-    Mod+3                               { focus-workspace 3; }
-    Mod+4                               { focus-workspace 4; }
-    Mod+5                               { focus-workspace 5; }
-    Mod+6                               { focus-workspace 6; }
-    Mod+7                               { focus-workspace 7; }
-    Mod+8                               { focus-workspace 8; }
-    Mod+9                               { focus-workspace 9; }
+    Mod+1                               { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'focus-workspace 1') = ok ] || niri msg action focus-workspace 1"; }
+    Mod+2                               { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'focus-workspace 2') = ok ] || niri msg action focus-workspace 2"; }
+    Mod+3                               { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'focus-workspace 3') = ok ] || niri msg action focus-workspace 3"; }
+    Mod+4                               { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'focus-workspace 4') = ok ] || niri msg action focus-workspace 4"; }
+    Mod+5                               { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'focus-workspace 5') = ok ] || niri msg action focus-workspace 5"; }
+    Mod+6                               { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'focus-workspace 6') = ok ] || niri msg action focus-workspace 6"; }
+    Mod+7                               { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'focus-workspace 7') = ok ] || niri msg action focus-workspace 7"; }
+    Mod+8                               { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'focus-workspace 8') = ok ] || niri msg action focus-workspace 8"; }
+    Mod+9                               { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'focus-workspace 9') = ok ] || niri msg action focus-workspace 9"; }
 
-    Mod+CTRL+1                          { move-column-to-workspace 1; }
-    Mod+CTRL+2                          { move-column-to-workspace 2; }
-    Mod+CTRL+3                          { move-column-to-workspace 3; }
-    Mod+CTRL+4                          { move-column-to-workspace 4; }
-    Mod+CTRL+5                          { move-column-to-workspace 5; }
-    Mod+CTRL+6                          { move-column-to-workspace 6; }
-    Mod+CTRL+7                          { move-column-to-workspace 7; }
-    Mod+CTRL+8                          { move-column-to-workspace 8; }
-    Mod+CTRL+9                          { move-column-to-workspace 9; }
+    Mod+CTRL+1                          { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'move-column-to-workspace 1') = ok ] || niri msg action move-column-to-workspace 1"; }
+    Mod+CTRL+2                          { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'move-column-to-workspace 2') = ok ] || niri msg action move-column-to-workspace 2"; }
+    Mod+CTRL+3                          { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'move-column-to-workspace 3') = ok ] || niri msg action move-column-to-workspace 3"; }
+    Mod+CTRL+4                          { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'move-column-to-workspace 4') = ok ] || niri msg action move-column-to-workspace 4"; }
+    Mod+CTRL+5                          { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'move-column-to-workspace 5') = ok ] || niri msg action move-column-to-workspace 5"; }
+    Mod+CTRL+6                          { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'move-column-to-workspace 6') = ok ] || niri msg action move-column-to-workspace 6"; }
+    Mod+CTRL+7                          { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'move-column-to-workspace 7') = ok ] || niri msg action move-column-to-workspace 7"; }
+    Mod+CTRL+8                          { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'move-column-to-workspace 8') = ok ] || niri msg action move-column-to-workspace 8"; }
+    Mod+CTRL+9                          { spawn-sh "[ $(qs -c pond-shell ipc call layers run 'move-column-to-workspace 9') = ok ] || niri msg action move-column-to-workspace 9"; }
 
     Mod+TAB                             { focus-workspace-previous; }
 
@@ -119,6 +119,15 @@ binds {
     Mod+F                               { fullscreen-window; }
     Mod+W                               { toggle-column-tabbed-display; }
     Mod+O                               repeat=false { toggle-overview; }
+
+    // ─── Layers ───
+    // Workspaces behind each other. The workspace keys above stay inside the layer shown.
+    Mod+Alt+Down                        repeat=false hotkey-overlay-title="Go One Layer Deeper" { spawn "qs" "-c" "pond-shell" "ipc" "call" "layers" "deeper"; }
+    Mod+Alt+Up                          repeat=false hotkey-overlay-title="Go One Layer Forward" { spawn "qs" "-c" "pond-shell" "ipc" "call" "layers" "forward"; }
+    Mod+Alt+WheelScrollDown             cooldown-ms=150 { spawn "qs" "-c" "pond-shell" "ipc" "call" "layers" "forward"; }
+    Mod+Alt+WheelScrollUp               cooldown-ms=150 { spawn "qs" "-c" "pond-shell" "ipc" "call" "layers" "deeper"; }
+    Mod+Alt+CTRL+Down                   repeat=false hotkey-overlay-title="Move Column One Layer Deeper" { spawn "qs" "-c" "pond-shell" "ipc" "call" "layers" "moveDeeper"; }
+    Mod+Alt+CTRL+Up                     repeat=false hotkey-overlay-title="Move Column One Layer Forward" { spawn "qs" "-c" "pond-shell" "ipc" "call" "layers" "moveForward"; }
 
     // ─── Screenshots ───
     Mod+S                               { screenshot; }

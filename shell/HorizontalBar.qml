@@ -2,6 +2,7 @@ import QtQuick
 import "apps" as Apps
 import "calendar" as Calendar
 import "installs" as Installs
+import "layers" as Layers
 import "media" as Media
 import "minimap" as Minimap
 import "notifications" as Notifications
@@ -20,7 +21,7 @@ Item {
   readonly property bool pinnedHovered: pinnedCard.hovered
   readonly property bool pinnedPressed: pinnedCard.pressed
   readonly property real pinnedCenterX: x + parent.x + pinnedCard.x + pinnedCard.width / 2
-  readonly property var blurRegions: [clock.blurRegion, map.blurRegion, player.blurRegion,
+  readonly property var blurRegions: [clock.blurRegion, map.blurRegion, layerCard.blurRegion, player.blurRegion,
     installsCard.blurRegion, notificationCard.blurRegion, controls.blurRegion,
     pinnedCard.blurRegion]
 
@@ -39,10 +40,16 @@ Item {
       screen: root.bar.screen
       compact: root.compact
       maximumWidth: root.width - clock.width - endRow.width - pinnedCard.width - 3 * Theme.sidebarCardGap
+          - (layerCard.visible ? layerCard.width + Theme.sidebarCardGap : 0)
       onWidthChanged: blurRegion.changed()
       onFocusRequested: workspaceId => NiriMsg.focusWorkspace(workspaceId)
       onWindowRequested: windowId => NiriMsg.focusWindow(windowId)
       onAddRequested: workspaceId => NiriMsg.openLauncher(workspaceId)
+    }
+    Layers.LayerCard {
+      id: layerCard
+      outputName: root.bar.screen.name
+      onXChanged: blurRegion.changed()
     }
   }
   Apps.PinnedCard {

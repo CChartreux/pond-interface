@@ -12,6 +12,7 @@ import "media" as Media
 import "minimap" as Minimap
 import "notifications" as Notifications
 import "installs" as Installs
+import "layers" as Layers
 import Pond.Screenshot as Screenshot
 
 PanelWindow {
@@ -229,7 +230,7 @@ PanelWindow {
   Region {
     id: cardBlur
     regions: (horizontalBar.item ? horizontalBar.item.blurRegions
-        : [timeCard.blurRegion, workspacesCard.blurRegion, mediaCard.blurRegion,
+        : [timeCard.blurRegion, workspacesCard.blurRegion, layerCard.blurRegion, mediaCard.blurRegion,
            notificationCard.blurRegion, installsCard.blurRegion, controls.blurRegion, pinnedCard.blurRegion])
         .concat([wifiPanel.blurRegion, vpnPanel.blurRegion, audioPanel.blurRegion, bluetoothPanel.blurRegion])
   }
@@ -281,11 +282,19 @@ PanelWindow {
       maximumHeight: Math.max(64,
           bottomStack.y - Theme.sidebarCardGap - mainStack.y - pinnedCard.height - Theme.sidebarCardGap
           - timeCard.height - mediaCard.height - notificationCard.height - installsCard.height
+          - (layerCard.visible ? layerCard.height + Theme.sidebarCardGap : 0)
           - (keyboardFeedback.visible ? keyboardFeedback.height + Theme.sidebarCardGap : 0)
           - Theme.sidebarCardGap * (2 + (mediaCard.visible ? 1 : 0) + (installsCard.visible ? 1 : 0)))
       onFocusRequested: workspaceId => NiriMsg.focusWorkspace(workspaceId)
       onWindowRequested: windowId => NiriMsg.focusWindow(windowId)
       onAddRequested: workspaceId => NiriMsg.openLauncher(workspaceId)
+    }
+
+    Layers.LayerCard {
+      id: layerCard
+      width: root.cardWidth
+      compact: root.collapseProgress >= 0.56
+      outputName: root.screen.name
     }
 
     Media.Player {

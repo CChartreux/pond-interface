@@ -7,6 +7,7 @@ import "apps" as Apps
 import "battery" as Battery
 import "calendar" as Calendar
 import "desktop" as Desktop
+import "layers" as Layers
 import "settings" as Settings
 import "settings/appearance" as Appearance
 import "settings/system" as System
@@ -99,6 +100,8 @@ ShellRoot {
       }
       Settings.Window { menuScreen: modelData }
       Desktop.DesktopWindow { screen: modelData }
+      Layers.Fade { screen: modelData }
+      Layers.Feedback { screen: modelData }
       LazyLoader {
         active: Desktop.State.editingOutput === modelData.name
         Scope {
