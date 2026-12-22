@@ -19,6 +19,11 @@ class Reader:
         self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
         self.loop = GLib.MainLoop()
         self.claimed = False
+        self.find()
+
+    # A reader that drops off USB and returns gets a new path, so look it up
+    # before each use.
+    def find(self):
         self.path = self.call(FPRINT, '/net/reactivated/Fprint/Manager', FPRINT + '.Manager', 'GetDefaultDevice')[0]
 
     def call(self, name, path, interface, method, args=None, timeout=-1):
@@ -29,6 +34,7 @@ class Reader:
         return self.call(FPRINT, self.path, DEVICE, method, GLib.Variant(f'({"s" * len(args)})', args))
 
     def fingers(self):
+        self.find()
         try:
             return self.device('ListEnrolledFingers', '')[0]
         except GLib.Error as error:
@@ -56,6 +62,7 @@ class Reader:
                 return
         emit(started=True)
         try:
+            self.find()
             self.device('Claim', '')
             self.claimed = True
             emit(stages=self.call(FPRINT, self.path, PROPERTIES, 'Get',
@@ -66,6 +73,7 @@ class Reader:
 
     def delete(self, finger):
         if self.authorized(True):
+            self.find()
             self.device('Claim', '')
             self.device('DeleteEnrolledFinger', finger)
             self.device('Release')
@@ -82,7 +90,14 @@ class Reader:
 
     def finish(self, result):
         self.stop()
-        emit(fingers=self.fingers(), result=result, done=True)
+        emit(result=result, done=True)
+        self.list()
+
+    def list(self):
+        try:
+            emit(fingers=self.fingers())
+        except GLib.Error:
+            pass  # Away for a moment. Keep showing the last list.
 
     def status(self, bus, sender, path, interface, signal, args):
         result, done = args.unpack()
@@ -96,6 +111,10 @@ class Reader:
     def finger(self, bus, sender, path, interface, signal, args):
         if self.claimed and args.unpack()[1].get('finger-present'):
             emit(touching=True)
+
+    def removed(self, bus, sender, path, interface, signal, args):
+        if self.claimed and args.unpack()[0] == self.path:
+            self.finish('enroll-disconnected')
 
     def session(self, bus, sender, path, interface, signal, args):
         if self.claimed and args.unpack()[1].get('LockedHint'):
@@ -113,14 +132,16 @@ class Reader:
             elif command == 'stop':
                 self.stop()
             elif command == 'list':
-                emit(fingers=self.fingers())
+                self.list()
         return True
 
     def run(self):
         emit(fingers=self.fingers())
         none = Gio.DBusSignalFlags.NONE
-        self.bus.signal_subscribe(FPRINT, DEVICE, 'EnrollStatus', self.path, None, none, self.status)
-        self.bus.signal_subscribe(FPRINT, PROPERTIES, 'PropertiesChanged', self.path, DEVICE, none, self.finger)
+        self.bus.signal_subscribe(FPRINT, DEVICE, 'EnrollStatus', None, None, none, self.status)
+        self.bus.signal_subscribe(FPRINT, PROPERTIES, 'PropertiesChanged', None, DEVICE, none, self.finger)
+        self.bus.signal_subscribe(FPRINT, 'org.freedesktop.DBus.ObjectManager', 'InterfacesRemoved', None, None,
+                                  none, self.removed)
         self.bus.signal_subscribe('org.freedesktop.login1', PROPERTIES, 'PropertiesChanged', None,
                                   'org.freedesktop.login1.Session', none, self.session)
         GLib.io_add_watch(sys.stdin.fileno(), GLib.IO_IN | GLib.IO_HUP, self.read)

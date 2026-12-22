@@ -19,6 +19,7 @@ Settings.Modal {
     "enroll-completed": "Your fingerprint is\nregistered and ready",
     "enroll-duplicate": "This fingerprint is\nalready registered",
     "enroll-data-full": "Fingerprint storage\nis full",
+    "enroll-disconnected": "The reader disconnected,\ntry again",
     "enroll-too-fast": "That was too quick,\ntry again",
     "enroll-swipe-too-short": "That was too short,\ntry again",
     "enroll-remove-and-retry": "Lift your finger\nand try again",
